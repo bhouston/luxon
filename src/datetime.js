@@ -50,6 +50,7 @@ import {
   InvalidDateTimeError,
 } from "./errors.js";
 import Invalid from "./impl/invalid.js";
+/** @import { default as Zone } from './zone.js' */
 
 const INVALID = "Invalid DateTime";
 const MAX_DATE = 8.64e15;
