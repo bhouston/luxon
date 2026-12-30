@@ -4,11 +4,7 @@ The JSDoc comments of the functions below `src` contain contracts: `@requires` s
 function needs, and `@ensures` states what it guarantees. VerifyScript proves them for all inputs.
 
 ```sh
-npx verifyscript@0.0.22 check --isolated \
-  src/datetime.js src/duration.js src/interval.js \
-  src/impl/conversions.js src/impl/diff.js src/impl/formatter.js src/impl/locale.js \
-  src/impl/regexParser.js src/impl/tokenParser.js src/impl/util.js \
-  src/zones/IANAZone.js src/zones/fixedOffsetZone.js src/zones/invalidZone.js src/zones/systemZone.js
+npm run verify
 ```
 
 Expected result: `74 verified, 0 diagnostics`.
