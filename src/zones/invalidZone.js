@@ -7,7 +7,7 @@ import Zone from "../zone.js";
 export default class InvalidZone extends Zone {
   constructor(zoneName) {
     super();
-    /**  @private */
+    /** @private @type {string} */
     this.zoneName = zoneName;
   }
 
@@ -20,7 +20,11 @@ export default class InvalidZone extends Zone {
     return "invalid";
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   * @ensures result === this.zoneName
+   */
   get name() {
     return this.zoneName;
   }

@@ -11,7 +11,7 @@ npx verifyscript@0.0.22 check --isolated \
   src/zones/IANAZone.js src/zones/fixedOffsetZone.js src/zones/invalidZone.js src/zones/systemZone.js
 ```
 
-Expected result: `73 verified, 0 diagnostics`.
+Expected result: `74 verified, 0 diagnostics`.
 
 The contracts cover calendar arithmetic, number and text helpers, unit names, zone properties and
 the numeric parts of parsing and formatting. A `@requires` that is narrower than the documentation
