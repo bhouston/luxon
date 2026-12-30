@@ -26,6 +26,10 @@ function unitOutOfRange(unit, value) {
  * @param {int} month
  * @param {int} day
  * @returns {int}
+ * @requires -200000 <= year && year <= 200000 && 1 <= month && month <= 12 && 1 <= day && day <= 31
+ * @ensures 1 <= result && result <= 7
+ * @ensures implies(year === 2024 && month === 2 && day === 29, result === 4)
+ * @ensures implies(year === 2023 && month === 1 && day === 1, result === 7)
  */
 export function dayOfWeek(year, month, day) {
   const d = new Date(0);
@@ -45,6 +49,11 @@ export function dayOfWeek(year, month, day) {
  * @param {int} month
  * @param {int} day
  * @returns {int}
+ * @requires 1 <= month && month <= 12 && 1 <= day && day <= 31
+ * @ensures implies(month === 1, result === day)
+ * @ensures implies(month === 2, result === 31 + day)
+ * @ensures implies(month === 12, result === (year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 335 : 334) + day)
+ * @ensures day <= result && result <= 366
  */
 function computeOrdinal(year, month, day) {
   return day + (isLeapYear(year) ? leapLadder[month - 1] : nonLeapLadder[month - 1]);
@@ -61,6 +70,11 @@ function uncomputeOrdinal(year, ordinal) {
  * @param {int} isoWeekday
  * @param {int} startOfWeek
  * @returns {int}
+ * @requires 1 <= isoWeekday && isoWeekday <= 7 && 1 <= startOfWeek && startOfWeek <= 7
+ * @ensures 1 <= result && result <= 7
+ * @ensures implies(isoWeekday === startOfWeek, result === 1)
+ * @ensures implies(isoWeekday >= startOfWeek, result === isoWeekday - startOfWeek + 1)
+ * @ensures implies(isoWeekday < startOfWeek, result === isoWeekday - startOfWeek + 8)
  */
 export function isoWeekdayToLocal(isoWeekday, startOfWeek) {
   return ((isoWeekday - startOfWeek + 7) % 7) + 1;
@@ -72,6 +86,12 @@ export function isoWeekdayToLocal(isoWeekday, startOfWeek) {
  * @param {int} weekday
  * @param {int} minDaysInFirstWeek
  * @returns {int}
+ * @requires 1 <= ordinal && ordinal <= 366 && 1 <= weekday && weekday <= 7
+ * @requires 1 <= minDaysInFirstWeek && minDaysInFirstWeek <= 7
+ * @ensures 0 <= result && result <= 54
+ * @ensures implies(ordinal === weekday, result === 1)
+ * @ensures implies(ordinal < weekday - 7 + minDaysInFirstWeek, result === 0)
+ * @ensures implies(ordinal >= 358 + weekday, result >= 52)
  */
 function weekOfOrdinal(ordinal, weekday, minDaysInFirstWeek) {
   return Math.floor((ordinal - weekday + 14 - minDaysInFirstWeek) / 7);

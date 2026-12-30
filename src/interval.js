@@ -14,6 +14,11 @@ const INVALID = "Invalid Interval";
  * @param {number} end
  * @param {number} time
  * @returns {boolean}
+ * @ensures implies(start === end, !result)
+ * @ensures implies(start < end && time === start, result)
+ * @ensures implies(time === end, !result)
+ * @ensures implies(start < time && time < end, result)
+ * @ensures implies(time < start || time > end, !result)
  */
 function isWithin(start, end, time) {
   return start <= time && end > time;
@@ -25,6 +30,8 @@ function isWithin(start, end, time) {
  * @param {number} otherStart
  * @param {number} otherEnd
  * @returns {boolean}
+ * @requires start < end && otherStart < otherEnd
+ * @ensures result === (Math.max(start, otherStart) < Math.min(end, otherEnd))
  */
 function shareTime(start, end, otherStart, otherEnd) {
   return end > otherStart && start < otherEnd;
@@ -36,6 +43,8 @@ function shareTime(start, end, otherStart, otherEnd) {
  * @param {number} otherStart
  * @param {number} otherEnd
  * @returns {boolean}
+ * @requires start <= end && otherStart <= otherEnd
+ * @ensures result === (Math.max(start, otherStart) === otherStart && Math.min(end, otherEnd) === otherEnd)
  */
 function covers(start, end, otherStart, otherEnd) {
   return start <= otherStart && end >= otherEnd;
@@ -260,6 +269,7 @@ export default class Interval {
   /**
    * Returns whether this Interval's end is at least its start, meaning that the Interval isn't 'backwards'.
    * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
     return this.invalid === null;

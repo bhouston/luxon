@@ -15,6 +15,7 @@ function intUnit(regex, post = (i) => i) {
 /**
  * @param {string} s
  * @returns {string}
+ * @ensures result.length >= s.length
  */
 function fixListRegex(s) {
   return s
@@ -323,6 +324,12 @@ function match(input, regex, handlers) {
 /**
  * @param {string} token
  * @returns {string | null}
+ * @ensures implies(token === "h" || token === "H", result === "hour")
+ * @ensures implies(token === "L" || token === "M", result === "month")
+ * @ensures implies(token === "E" || token === "c", result === "weekday")
+ * @ensures implies(token === "S", result === "millisecond")
+ * @ensures implies(token === "k", result === "weekYear")
+ * @ensures implies(token === "a" || token === "G" || token === "u" || token === "z" || token === "Z", result === null)
  */
 function toField(token) {
   switch (token) {
@@ -363,6 +370,11 @@ function toField(token) {
  * @param {int} hour
  * @param {int} meridiem 0 for the first half of the day and 1 for the second half
  * @returns {int}
+ * @requires 1 <= hour && hour <= 12
+ * @requires meridiem === 0 || meridiem === 1
+ * @ensures 0 <= result && result <= 23
+ * @ensures (result >= 12) === (meridiem === 1)
+ * @ensures result % 12 === hour % 12
  */
 function to24Hour(hour, meridiem) {
   if (hour < 12 && meridiem === 1) {
@@ -376,6 +388,10 @@ function to24Hour(hour, meridiem) {
 /**
  * @param {int} quarter
  * @returns {int}
+ * @requires 1 <= quarter && quarter <= 4
+ * @ensures 1 <= result && result <= 10
+ * @ensures Math.ceil(result / 3) === quarter
+ * @ensures result % 3 === 1
  */
 function firstMonthOfQuarter(quarter) {
   return (quarter - 1) * 3 + 1;

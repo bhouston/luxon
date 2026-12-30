@@ -135,6 +135,13 @@ const isoDuration =
  * @param {boolean} negate whether to change the sign
  * @param {boolean} negateZero whether to change the sign of zero too
  * @returns {number | undefined}
+ * @requires implies(negateZero, negate)
+ * @ensures (result === undefined) === (num === undefined)
+ * @ensures implies(!negate, Object.is(result, num))
+ * @ensures implies(num !== undefined && num > 0 && negate, result !== undefined && result < 0)
+ * @ensures implies(num !== undefined && num < 0 && negate, result !== undefined && result > 0)
+ * @ensures implies(Object.is(num, 0) && negateZero, Object.is(result, -0))
+ * @ensures implies(Object.is(num, 0) && !negateZero, Object.is(result, 0))
  */
 function negateWhen(num, negate, negateZero) {
   return num !== undefined && (negateZero || (num && negate)) ? -num : num;

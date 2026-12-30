@@ -9,6 +9,10 @@ function dayDiff(earlier, later) {
 /**
  * @param {int} days
  * @returns {int}
+ * @requires -400000000 <= days && days <= 400000000
+ * @ensures Math.abs(result) * 7 <= Math.abs(days)
+ * @ensures Math.abs(days) - Math.abs(result) * 7 < 7
+ * @ensures implies(result !== 0, (result > 0) === (days > 0))
  */
 function wholeWeeks(days) {
   return Math.trunc(days / 7);

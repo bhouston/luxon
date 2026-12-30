@@ -143,6 +143,7 @@ export default class IANAZone extends Zone {
    * The type of zone. `iana` for all instances of `IANAZone`.
    * @override
    * @type {string}
+   * @ensures result === "iana"
    */
   get type() {
     return "iana";
@@ -152,6 +153,8 @@ export default class IANAZone extends Zone {
    * The name of this zone (i.e. the IANA zone name).
    * @override
    * @type {string}
+   * @requires -6000 < this.fixed && this.fixed < 6000
+   * @ensures result === this.zoneName
    */
   get name() {
     return this.zoneName;
@@ -162,6 +165,7 @@ export default class IANAZone extends Zone {
    * Always returns false for all IANA zones.
    * @override
    * @type {boolean}
+   * @ensures result === false
    */
   get isUniversal() {
     return false;
@@ -246,6 +250,7 @@ export default class IANAZone extends Zone {
    * Return whether this Zone is valid.
    * @override
    * @type {boolean}
+   * @ensures result === this.valid
    */
   get isValid() {
     return this.valid;

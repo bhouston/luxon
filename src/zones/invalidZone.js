@@ -14,6 +14,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {string}
+   * @ensures result === "invalid"
    */
   get type() {
     return "invalid";
@@ -27,6 +28,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {boolean}
+   * @ensures result === false
    */
   get isUniversal() {
     return false;
@@ -35,6 +37,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {string | null}
+   * @ensures result === null
    */
   offsetName() {
     return null;
@@ -43,6 +46,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {string}
+   * @ensures result === ""
    */
   formatOffset() {
     return "";
@@ -51,6 +55,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {number}
+   * @ensures Number.isNaN(result)
    */
   offset() {
     return NaN;
@@ -59,6 +64,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {boolean}
+   * @ensures result === false
    */
   equals() {
     return false;
@@ -67,6 +73,7 @@ export default class InvalidZone extends Zone {
   /**
    * @override
    * @returns {boolean}
+   * @ensures result === false
    */
   get isValid() {
     return false;

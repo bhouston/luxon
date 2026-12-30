@@ -17,6 +17,9 @@ function stringifyTokens(splits, tokenToString) {
 /**
  * @param {int} hour
  * @returns {int}
+ * @requires 0 <= hour && hour <= 23
+ * @ensures 1 <= result && result <= 12
+ * @ensures result % 12 === hour % 12
  */
 function twelveHour(hour) {
   return hour % 12 === 0 ? 12 : hour % 12;

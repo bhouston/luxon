@@ -17,6 +17,7 @@ import { dayOfWeek, isoWeekdayToLocal } from "./conversions.js";
 /**
  * @param {unknown} o
  * @returns {o is undefined}
+ * @ensures result === (o === undefined)
  */
 export function isUndefined(o) {
   return typeof o === "undefined";
@@ -25,6 +26,8 @@ export function isUndefined(o) {
 /**
  * @param {unknown} o
  * @returns {o is number}
+ * @ensures implies(o === null || o === undefined, !result)
+ * @ensures result === (typeof o === "number")
  */
 export function isNumber(o) {
   return typeof o === "number";
@@ -33,6 +36,7 @@ export function isNumber(o) {
 /**
  * @param {unknown} o
  * @returns {o is number}
+ * @ensures result === Number.isInteger(o)
  */
 export function isInteger(o) {
   return typeof o === "number" && o % 1 === 0;
@@ -41,6 +45,7 @@ export function isInteger(o) {
 /**
  * @param {unknown} o
  * @returns {o is string}
+ * @ensures result === (typeof o === "string")
  */
 export function isString(o) {
   return typeof o === "string";
@@ -134,6 +139,8 @@ export function validateWeekSettings(settings) {
  * @param {number} bottom
  * @param {number} top
  * @returns {boolean}
+ * @ensures implies(result, Number.isInteger(thing))
+ * @ensures implies(typeof thing === "number" && Number.isInteger(thing), result === (bottom <= thing && thing <= top))
  */
 export function integerBetween(thing, bottom, top) {
   return isInteger(thing) && thing >= bottom && thing <= top;
@@ -144,6 +151,10 @@ export function integerBetween(thing, bottom, top) {
  * @param {int} x
  * @param {int} n
  * @returns {int}
+ * @requires 1 <= n && n <= 1000000 && -1000000000 <= x && x <= 1000000000
+ * @ensures 0 <= result && result < n
+ * @ensures implies(0 <= x && x < n, result === x)
+ * @ensures implies(-n <= x && x < 0, result === x + n)
  */
 export function floorMod(x, n) {
   return x - n * Math.floor(x / n);
@@ -153,6 +164,12 @@ export function floorMod(x, n) {
  * @param {int} input
  * @param {int} [n]
  * @returns {string}
+ * @requires 0 <= n && n <= 6
+ * @ensures result.startsWith("-") === (input < 0)
+ * @ensures result.length >= n
+ * @ensures /^-?[0-9]+$/.test(result)
+ * @ensures implies(n === 2 && 0 <= input && input <= 9, result === "0" + input)
+ * @ensures implies(n === 2 && 10 <= input && input <= 99, result === "" + input)
  */
 export function padStart(input, n = 2) {
   const isNeg = input < 0;
@@ -168,6 +185,7 @@ export function padStart(input, n = 2) {
 /**
  * @param {string | null | undefined} string
  * @returns {number | undefined}
+ * @ensures (result === undefined) === (string === undefined || string === null || string === "")
  */
 export function parseInteger(string) {
   if (isUndefined(string) || string === null || string === "") {
@@ -180,6 +198,7 @@ export function parseInteger(string) {
 /**
  * @param {string | null | undefined} string
  * @returns {number | undefined}
+ * @ensures (result === undefined) === (string === undefined || string === null || string === "")
  */
 export function parseFloating(string) {
   if (isUndefined(string) || string === null || string === "") {
@@ -192,6 +211,7 @@ export function parseFloating(string) {
 /**
  * @param {string | null | undefined} fraction
  * @returns {number | undefined}
+ * @ensures (result === undefined) === (fraction === undefined || fraction === null || fraction === "")
  */
 export function parseMillis(fraction) {
   // Return undefined (instead of 0) in these cases, where fraction is not set
@@ -207,6 +227,12 @@ export function parseMillis(fraction) {
  * @param {number} number
  * @param {string} rounding
  * @returns {number}
+ * @ensures implies(rounding === "floor", result === Math.floor(number) || Number.isNaN(number))
+ * @ensures implies(rounding === "ceil", result === Math.ceil(number) || Number.isNaN(number))
+ * @ensures implies(rounding === "expand" && number > 0, result === Math.ceil(number))
+ * @ensures implies(rounding === "expand" && number < 0, result === Math.floor(number))
+ * @ensures implies(rounding === "trunc" || rounding === "round", Number.isInteger(result) || !Number.isFinite(number))
+ * @ensures rounding === "expand" || rounding === "trunc" || rounding === "round" || rounding === "floor" || rounding === "ceil"
  */
 export function roundToInteger(number, rounding) {
   switch (rounding) {
@@ -233,9 +259,11 @@ export function roundTo(number, digits, rounding = "round") {
 /**
  * @param {number} val
  * @returns {number}
+ * @ensures Object.is(result, val) || Number.isInteger(result)
  */
 export function snapFloatingPoint(val) {
   const r = Math.round(val);
+  /** @assert Number.isInteger(r) || !Number.isFinite(val) */
   return Math.abs(val - r) < 4 * Number.EPSILON * Math.max(1, Math.abs(r)) ? r : val;
 }
 
@@ -244,6 +272,7 @@ export function snapFloatingPoint(val) {
 /**
  * @param {int} year
  * @returns {boolean}
+ * @ensures result === ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)
  */
 export function isLeapYear(year) {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
@@ -252,6 +281,7 @@ export function isLeapYear(year) {
 /**
  * @param {int} year
  * @returns {int}
+ * @ensures result === (year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 366 : 365)
  */
 export function daysInYear(year) {
   return isLeapYear(year) ? 366 : 365;
@@ -263,6 +293,11 @@ const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
  * @param {int} year
  * @param {int} month
  * @returns {int}
+ * @requires -300000 <= year && year <= 300000 && -1000000 <= month && month <= 1000000
+ * @ensures 28 <= result && result <= 31
+ * @ensures implies(month === 4 || month === 6 || month === 9 || month === 11, result === 30)
+ * @ensures implies(month === 1 || month === 3 || month === 5 || month === 7 || month === 8 || month === 10 || month === 12, result === 31)
+ * @ensures implies(month === 2, result === (year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 29 : 28))
  */
 export function daysInMonth(year, month) {
   const modMonth = floorMod(month - 1, 12) + 1,
@@ -318,6 +353,10 @@ export function untruncateYear(year) {
  * @param {int} year
  * @param {number} cutoffYear
  * @returns {int}
+ * @requires year >= 0
+ * @ensures implies(year > 99, result === year)
+ * @ensures implies(year <= 99 && year > cutoffYear, result === 1900 + year)
+ * @ensures implies(year <= 99 && year <= cutoffYear, result === 2000 + year)
  */
 export function expandYear(year, cutoffYear) {
   if (year > 99) {
@@ -368,6 +407,10 @@ export function signedOffset(offHourStr, offMinuteStr) {
  * @param {int} hours
  * @param {int} minutes
  * @returns {int}
+ * @requires -99 <= hours && hours <= 99 && 0 <= minutes && minutes <= 99
+ * @requires hours === 0 || isWest === (hours < 0)
+ * @ensures isWest ? result <= 0 : result >= 0
+ * @ensures Math.abs(result) === Math.abs(hours) * 60 + minutes
  */
 export function offsetInMinutes(isWest, hours, minutes) {
   return hours * 60 + (isWest ? -minutes : minutes);
@@ -384,6 +427,9 @@ export function asNumber(value) {
 /**
  * @param {unknown} value
  * @returns {number | undefined}
+ * @ensures result === undefined || Number.isFinite(result)
+ * @ensures implies(typeof value === "number" && Number.isFinite(value), Object.is(result, value))
+ * @ensures implies(typeof value === "boolean" || value === "", result === undefined)
  */
 export function toFiniteNumber(value) {
   const numericValue = Number(value);
@@ -416,6 +462,11 @@ export function normalizeObject(obj, normalizer) {
  * @param {int} offset
  * @param {string} format
  * @returns {string}
+ * @requires -6000 < offset && offset < 6000
+ * @ensures result.startsWith(offset >= 0 ? "+" : "-")
+ * @ensures implies(format === "short", result.length >= 6 && result.includes(":"))
+ * @ensures implies(format === "techie", result.length >= 5)
+ * @ensures implies(format === "narrow" && offset % 60 === 0, !result.includes(":"))
  */
 export function formatOffset(offset, format) {
   const hours = Math.trunc(Math.abs(offset) / 60),
@@ -431,6 +482,8 @@ export function formatOffset(offset, format) {
 /**
  * @param {{hour: number, minute: number, second: number, millisecond: number}} obj
  * @returns {{hour: number, minute: number, second: number, millisecond: number}}
+ * @ensures Object.is(result.hour, obj.hour) && Object.is(result.minute, obj.minute)
+ * @ensures Object.is(result.second, obj.second) && Object.is(result.millisecond, obj.millisecond)
  */
 export function timeObject(obj) {
   return {

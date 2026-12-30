@@ -132,6 +132,13 @@ function fixOffset(localTS, o, tz) {
  * @param {number} ts
  * @param {number} offset
  * @returns {{year: number, month: number, day: number, hour: number, minute: number, second: number, millisecond: number}}
+ * @requires -8640000000000000 <= ts && ts <= 8640000000000000 && -1440 <= offset && offset <= 1440
+ * @ensures Number.isNaN(result.month) || (1 <= result.month && result.month <= 12)
+ * @ensures Number.isNaN(result.day) || (1 <= result.day && result.day <= 31)
+ * @ensures Number.isNaN(result.hour) || (0 <= result.hour && result.hour <= 23)
+ * @ensures Number.isNaN(result.minute) || (0 <= result.minute && result.minute <= 59)
+ * @ensures Number.isNaN(result.second) || (0 <= result.second && result.second <= 59)
+ * @ensures Number.isNaN(result.millisecond) || (0 <= result.millisecond && result.millisecond <= 999)
  */
 function tsToObj(ts, offset) {
   ts += offset * 60 * 1000;
@@ -226,6 +233,10 @@ function toTechFormat(dt, format, allowZ = true) {
  * The year of an ISO 8601 date. Years outside 0 to 9999 have a sign and six digits.
  * @param {int} year
  * @returns {string}
+ * @requires -271821 <= year && year <= 275760
+ * @ensures implies(0 <= year && year <= 9999, result.length >= 4 && !result.startsWith("+") && !result.startsWith("-"))
+ * @ensures implies(year > 9999, result.startsWith("+") && result.length >= 7)
+ * @ensures implies(year < 0, result.startsWith("-") && result.length >= 6)
  */
 function isoYear(year) {
   const longFormat = year > 9999 || year < 0;
@@ -238,6 +249,10 @@ function isoYear(year) {
  * @param {int} minutes
  * @param {boolean} extended
  * @returns {string}
+ * @requires 0 <= minutes && minutes < 6000
+ * @ensures result.startsWith(isWest ? "-" : "+")
+ * @ensures result.length >= (extended ? 6 : 5)
+ * @ensures implies(extended, result.includes(":"))
  */
 function isoOffset(isWest, minutes, extended) {
   return (
@@ -388,6 +403,9 @@ const unitNames = {
 /**
  * @param {string} name in lower case
  * @returns {string | undefined}
+ * @requires name === name.toLowerCase() && name !== "constructor" && name !== "__proto__"
+ * @ensures result === undefined || result === "year" || result === "month" || result === "day" || result === "hour" || result === "minute" || result === "quarter" || result === "second" || result === "millisecond" || result === "weekday" || result === "weekNumber" || result === "weekYear" || result === "ordinal"
+ * @ensures implies(name === "year", result === "year")
  */
 function unitNamed(name) {
   return unitNames[name];
@@ -530,6 +548,9 @@ function diffRelative(start, end, opts) {
 /**
  * @param {int} month
  * @returns {int}
+ * @requires 1 <= month && month <= 12
+ * @ensures 1 <= result && result <= 4
+ * @ensures 3 * result - 2 <= month && month <= 3 * result
  */
 function quarterOf(month) {
   return Math.ceil(month / 3);
@@ -1156,6 +1177,7 @@ export default class DateTime {
    * * The DateTime was created from invalid calendar information, such as the 13th month or February 30
    * * The DateTime was created by an operation on another invalid date
    * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
     return this.invalid === null;
@@ -1207,6 +1229,7 @@ export default class DateTime {
   /**
    * Get the time zone associated with this DateTime.
    * @type {Zone}
+   * @ensures result === this._zone
    */
   get zone() {
     return this._zone;
@@ -1224,6 +1247,7 @@ export default class DateTime {
    * Whether this DateTime was created from a "hole time" that can exist during DST due to the
    * clocks moving forward.
    *
+   * @ensures result === this._wasHole
    * @example DateTime.local(2017, 3, 12, 2).wasHole; //=> true
    * @example DateTime.local(2017, 3, 12, 4).wasHole; //=> false
    *
@@ -2128,6 +2152,8 @@ export default class DateTime {
   /**
    * Returns the epoch milliseconds of this DateTime. Alias of {@link DateTime#toMillis}
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null, Object.is(result, this.ts))
    */
   valueOf() {
     return this.toMillis();
@@ -2136,6 +2162,8 @@ export default class DateTime {
   /**
    * Returns the epoch milliseconds of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null, Object.is(result, this.ts))
    */
   toMillis() {
     return this.isValid ? this.ts : NaN;
@@ -2144,6 +2172,8 @@ export default class DateTime {
   /**
    * Returns the epoch seconds (including milliseconds in the fractional part) of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null && Number.isFinite(this.ts), result === this.ts / 1000)
    */
   toSeconds() {
     return this.isValid ? this.ts / 1000 : NaN;
@@ -2152,6 +2182,8 @@ export default class DateTime {
   /**
    * Returns the epoch seconds (as a whole number) of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null && Number.isFinite(this.ts), Number.isInteger(result))
    */
   toUnixInteger() {
     return this.isValid ? Math.floor(this.ts / 1000) : NaN;

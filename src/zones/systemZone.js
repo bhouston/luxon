@@ -22,6 +22,7 @@ export default class SystemZone extends Zone {
   /**
    * @override
    * @returns {string}
+   * @ensures result === "system"
    */
   get type() {
     return "system";
@@ -35,6 +36,7 @@ export default class SystemZone extends Zone {
   /**
    * @override
    * @returns {boolean}
+   * @ensures result === false
    */
   get isUniversal() {
     return false;
@@ -63,6 +65,7 @@ export default class SystemZone extends Zone {
   /**
    * @override
    * @returns {boolean}
+   * @ensures result === true
    */
   get isValid() {
     return true;

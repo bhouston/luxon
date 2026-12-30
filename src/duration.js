@@ -138,6 +138,9 @@ const unitNames = {
 /**
  * @param {string} name in lower case
  * @returns {string | undefined}
+ * @requires name === name.toLowerCase() && name !== "constructor" && name !== "__proto__"
+ * @ensures result === undefined || result === "years" || result === "quarters" || result === "months" || result === "weeks" || result === "days" || result === "hours" || result === "minutes" || result === "seconds" || result === "milliseconds"
+ * @ensures implies(name === "years", result === "years")
  */
 function unitNamed(name) {
   return unitNames[name];
@@ -181,6 +184,10 @@ function durationToMillis(matrix, vals) {
  * @param {int} unitValue
  * @param {int} conv
  * @returns {int}
+ * @requires 1 <= conv && conv <= 100000 && -1000000000 <= unitValue && unitValue <= 1000000000
+ * @ensures implies(unitValue > 0, result * conv >= unitValue && (result - 1) * conv < unitValue)
+ * @ensures implies(unitValue < 0, result * conv <= unitValue && (result + 1) * conv > unitValue)
+ * @ensures implies(unitValue === 0, result === 0)
  */
 function unitsToBorrow(unitValue, conv) {
   return Math.trunc((unitValue + (conv - 1) * Math.sign(unitValue)) / conv);
@@ -1032,6 +1039,7 @@ export default class Duration {
    * on invalid DateTimes or Intervals.
    * @return {boolean}
    * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
     return this.invalid === null;

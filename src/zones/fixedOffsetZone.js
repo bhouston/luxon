@@ -58,6 +58,7 @@ export default class FixedOffsetZone extends Zone {
    * The type of zone. `fixed` for all instances of `FixedOffsetZone`.
    * @override
    * @type {string}
+   * @ensures result === "fixed"
    */
   get type() {
     return "fixed";
@@ -68,6 +69,8 @@ export default class FixedOffsetZone extends Zone {
    * All fixed zones' names always start with "UTC" (plus optional offset)
    * @override
    * @type {string}
+   * @requires -6000 < this.fixed && this.fixed < 6000
+   * @ensures this.fixed === 0 ? result === "UTC" : result !== "UTC"
    */
   get name() {
     if (this.fixed === 0) return "UTC";
@@ -80,6 +83,8 @@ export default class FixedOffsetZone extends Zone {
    *
    * @override
    * @type {string}
+   * @requires -6000 < this.fixed && this.fixed < 6000
+   * @ensures implies(this.fixed === 0, result === "Etc/UTC")
    */
   get ianaName() {
     if (this.fixed === 0) {
@@ -107,6 +112,8 @@ export default class FixedOffsetZone extends Zone {
    * @param {string} format - What style of offset to return.
    *                          Accepts 'narrow', 'short', or 'techie'. Returning '+6', '+06:00', or '+0600' respectively
    * @return {string}
+   * @requires -6000 < this.fixed && this.fixed < 6000
+   * @ensures implies(format === "short", result.length >= 6)
    */
   formatOffset(ts, format) {
     return formatOffset(this.fixed, format);
@@ -117,6 +124,7 @@ export default class FixedOffsetZone extends Zone {
    * Always returns true for all fixed offset zones.
    * @override
    * @type {boolean}
+   * @ensures result === true
    */
   get isUniversal() {
     return true;
@@ -128,6 +136,7 @@ export default class FixedOffsetZone extends Zone {
    * For fixed offset zones, this is constant and does not depend on a timestamp.
    * @override
    * @return {number}
+   * @ensures Object.is(result, this.fixed)
    */
   offset() {
     return this.fixed;
@@ -148,6 +157,7 @@ export default class FixedOffsetZone extends Zone {
    * All fixed offset zones are valid, provided they were constructed with a numeric offset.
    * @override
    * @type {boolean}
+   * @ensures result === this.valid
    */
   get isValid() {
     return this.valid;

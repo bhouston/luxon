@@ -129,6 +129,11 @@ function parseLocaleString(localeStr) {
  * @param {string | null} numberingSystem
  * @param {string | null} outputCalendar
  * @returns {string}
+ * @ensures result.startsWith(localeStr)
+ * @ensures implies(!numberingSystem && !outputCalendar, result === localeStr)
+ * @ensures implies(!numberingSystem && !!outputCalendar && localeStr.includes("-u-"), result === localeStr + "-ca-" + outputCalendar)
+ * @ensures implies(!numberingSystem && !!outputCalendar && !localeStr.includes("-u-"), result === localeStr + "-u-ca-" + outputCalendar)
+ * @ensures implies(!!numberingSystem && !outputCalendar && !localeStr.includes("-u-"), result === localeStr + "-u-nu-" + numberingSystem)
  */
 function intlConfigString(localeStr, numberingSystem, outputCalendar) {
   if (outputCalendar || numberingSystem) {
@@ -567,6 +572,9 @@ export default class Locale {
   /**
    * @param {Locale} other
    * @returns {boolean}
+   * @ensures implies(result, this.locale === other.locale)
+   * @ensures implies(result, this.numberingSystem === other.numberingSystem)
+   * @ensures implies(result, this.outputCalendar === other.outputCalendar)
    */
   equals(other) {
     return (
