@@ -12,6 +12,10 @@ function intUnit(regex, post = (i) => i) {
   return { regex, deser: ([s]) => post(parseDigits(s)) };
 }
 
+/**
+ * @param {string} s
+ * @returns {string}
+ */
 function fixListRegex(s) {
   return s
     .replace(/\./g, "\\.?") // make dots optional and also make them literal
@@ -316,41 +320,68 @@ function match(input, regex, handlers) {
   }
 }
 
-function dateTimeFromMatches(matches) {
-  const toField = (token) => {
-    switch (token) {
-      case "S":
-        return "millisecond";
-      case "s":
-        return "second";
-      case "m":
-        return "minute";
-      case "h":
-      case "H":
-        return "hour";
-      case "d":
-        return "day";
-      case "o":
-        return "ordinal";
-      case "L":
-      case "M":
-        return "month";
-      case "y":
-        return "year";
-      case "E":
-      case "c":
-        return "weekday";
-      case "W":
-        return "weekNumber";
-      case "k":
-        return "weekYear";
-      case "q":
-        return "quarter";
-      default:
-        return null;
-    }
-  };
+/**
+ * @param {string} token
+ * @returns {string | null}
+ */
+function toField(token) {
+  switch (token) {
+    case "S":
+      return "millisecond";
+    case "s":
+      return "second";
+    case "m":
+      return "minute";
+    case "h":
+    case "H":
+      return "hour";
+    case "d":
+      return "day";
+    case "o":
+      return "ordinal";
+    case "L":
+    case "M":
+      return "month";
+    case "y":
+      return "year";
+    case "E":
+    case "c":
+      return "weekday";
+    case "W":
+      return "weekNumber";
+    case "k":
+      return "weekYear";
+    case "q":
+      return "quarter";
+    default:
+      return null;
+  }
+}
 
+/**
+ * Combine the hour of a 12-hour clock with the meridiem.
+ * @param {int} hour
+ * @param {int} meridiem 0 for the first half of the day and 1 for the second half
+ * @returns {int}
+ */
+function to24Hour(hour, meridiem) {
+  if (hour < 12 && meridiem === 1) {
+    return hour + 12;
+  } else if (hour === 12 && meridiem === 0) {
+    return 0;
+  }
+  return hour;
+}
+
+/**
+ * @param {int} quarter
+ * @returns {int}
+ */
+function firstMonthOfQuarter(quarter) {
+  return (quarter - 1) * 3 + 1;
+}
+
+function dateTimeFromMatches(matches) {
   let zone = null;
   let specificOffset;
   if (!isUndefined(matches.z)) {
@@ -365,7 +396,7 @@ function dateTimeFromMatches(matches) {
   }
 
   if (!isUndefined(matches.q)) {
-    matches.M = (matches.q - 1) * 3 + 1;
+    matches.M = firstMonthOfQuarter(matches.q);
   }
 
   let hourInvalidReason;
@@ -376,10 +407,8 @@ function dateTimeFromMatches(matches) {
       // hour must be within [1, 12]. Anything else (e.g. "18:30 AM") is not a
       // valid 12-hour time, so the result is invalid.
       hourInvalidReason = `the 12-hour value "${matches.h}" is not in the [1, 12] range`;
-    } else if (matches.h < 12 && matches.a === 1) {
-      matches.h += 12;
-    } else if (matches.h === 12 && matches.a === 0) {
-      matches.h = 0;
+    } else {
+      matches.h = to24Hour(matches.h, matches.a);
     }
   }
 

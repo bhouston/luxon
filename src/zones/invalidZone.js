@@ -11,7 +11,10 @@ export default class InvalidZone extends Zone {
     this.zoneName = zoneName;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   */
   get type() {
     return "invalid";
   }
@@ -21,32 +24,50 @@ export default class InvalidZone extends Zone {
     return this.zoneName;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   */
   get isUniversal() {
     return false;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string | null}
+   */
   offsetName() {
     return null;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   */
   formatOffset() {
     return "";
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {number}
+   */
   offset() {
     return NaN;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   */
   equals() {
     return false;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   */
   get isValid() {
     return false;
   }

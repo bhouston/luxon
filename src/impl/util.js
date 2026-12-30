@@ -14,18 +14,34 @@ import { dayOfWeek, isoWeekdayToLocal } from "./conversions.js";
 
 // TYPES
 
+/**
+ * @param {unknown} o
+ * @returns {o is undefined}
+ */
 export function isUndefined(o) {
   return typeof o === "undefined";
 }
 
+/**
+ * @param {unknown} o
+ * @returns {o is number}
+ */
 export function isNumber(o) {
   return typeof o === "number";
 }
 
+/**
+ * @param {unknown} o
+ * @returns {o is number}
+ */
 export function isInteger(o) {
   return typeof o === "number" && o % 1 === 0;
 }
 
+/**
+ * @param {unknown} o
+ * @returns {o is string}
+ */
 export function isString(o) {
   return typeof o === "string";
 }
@@ -113,15 +129,31 @@ export function validateWeekSettings(settings) {
 
 // NUMBERS AND STRINGS
 
+/**
+ * @param {unknown} thing
+ * @param {number} bottom
+ * @param {number} top
+ * @returns {boolean}
+ */
 export function integerBetween(thing, bottom, top) {
   return isInteger(thing) && thing >= bottom && thing <= top;
 }
 
 // x % n but takes the sign of n instead of x
+/**
+ * @param {int} x
+ * @param {int} n
+ * @returns {int}
+ */
 export function floorMod(x, n) {
   return x - n * Math.floor(x / n);
 }
 
+/**
+ * @param {int} input
+ * @param {int} [n]
+ * @returns {string}
+ */
 export function padStart(input, n = 2) {
   const isNeg = input < 0;
   let padded;
@@ -133,6 +165,10 @@ export function padStart(input, n = 2) {
   return padded;
 }
 
+/**
+ * @param {string | null | undefined} string
+ * @returns {number | undefined}
+ */
 export function parseInteger(string) {
   if (isUndefined(string) || string === null || string === "") {
     return undefined;
@@ -141,6 +177,10 @@ export function parseInteger(string) {
   }
 }
 
+/**
+ * @param {string | null | undefined} string
+ * @returns {number | undefined}
+ */
 export function parseFloating(string) {
   if (isUndefined(string) || string === null || string === "") {
     return undefined;
@@ -149,6 +189,10 @@ export function parseFloating(string) {
   }
 }
 
+/**
+ * @param {string | null | undefined} fraction
+ * @returns {number | undefined}
+ */
 export function parseMillis(fraction) {
   // Return undefined (instead of 0) in these cases, where fraction is not set
   if (isUndefined(fraction) || fraction === null || fraction === "") {
@@ -159,26 +203,37 @@ export function parseMillis(fraction) {
   }
 }
 
-export function roundTo(number, digits, rounding = "round") {
-  const factor = 10 ** digits;
+/**
+ * @param {number} number
+ * @param {string} rounding
+ * @returns {number}
+ */
+export function roundToInteger(number, rounding) {
   switch (rounding) {
     case "expand":
-      return number > 0
-        ? Math.ceil(number * factor) / factor
-        : Math.floor(number * factor) / factor;
+      return number > 0 ? Math.ceil(number) : Math.floor(number);
     case "trunc":
-      return Math.trunc(number * factor) / factor;
+      return Math.trunc(number);
     case "round":
-      return Math.round(number * factor) / factor;
+      return Math.round(number);
     case "floor":
-      return Math.floor(number * factor) / factor;
+      return Math.floor(number);
     case "ceil":
-      return Math.ceil(number * factor) / factor;
+      return Math.ceil(number);
     default:
       throw new RangeError(`Value rounding ${rounding} is out of range`);
   }
 }
 
+export function roundTo(number, digits, rounding = "round") {
+  const factor = 10 ** digits;
+  return roundToInteger(number * factor, rounding) / factor;
+}
+
+/**
+ * @param {number} val
+ * @returns {number}
+ */
 export function snapFloatingPoint(val) {
   const r = Math.round(val);
   return Math.abs(val - r) < 4 * Number.EPSILON * Math.max(1, Math.abs(r)) ? r : val;
@@ -186,22 +241,37 @@ export function snapFloatingPoint(val) {
 
 // DATE BASICS
 
+/**
+ * @param {int} year
+ * @returns {boolean}
+ */
 export function isLeapYear(year) {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
+/**
+ * @param {int} year
+ * @returns {int}
+ */
 export function daysInYear(year) {
   return isLeapYear(year) ? 366 : 365;
 }
 
+const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * @param {int} year
+ * @param {int} month
+ * @returns {int}
+ */
 export function daysInMonth(year, month) {
   const modMonth = floorMod(month - 1, 12) + 1,
-    modYear = year + (month - modMonth) / 12;
+    modYear = year + Math.floor((month - 1) / 12);
 
   if (modMonth === 2) {
     return isLeapYear(modYear) ? 29 : 28;
   } else {
-    return [31, null, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][modMonth - 1];
+    return monthLengths[modMonth - 1];
   }
 }
 
@@ -241,9 +311,18 @@ export function weeksInWeekYear(weekYear, minDaysInFirstWeek = 4, startOfWeek = 
 }
 
 export function untruncateYear(year) {
+  return expandYear(year, Settings.twoDigitCutoffYear);
+}
+
+/**
+ * @param {int} year
+ * @param {number} cutoffYear
+ * @returns {int}
+ */
+export function expandYear(year, cutoffYear) {
   if (year > 99) {
     return year;
-  } else return year > Settings.twoDigitCutoffYear ? 1900 + year : 2000 + year;
+  } else return year > cutoffYear ? 1900 + year : 2000 + year;
 }
 
 // PARSING
@@ -280,17 +359,36 @@ export function signedOffset(offHourStr, offMinuteStr) {
     offHour = 0;
   }
 
-  const offMin = parseInt(offMinuteStr, 10) || 0,
-    offMinSigned = offHour < 0 || Object.is(offHour, -0) ? -offMin : offMin;
-  return offHour * 60 + offMinSigned;
+  const offMin = parseInt(offMinuteStr, 10) || 0;
+  return offsetInMinutes(offHour < 0 || Object.is(offHour, -0), offHour, offMin);
+}
+
+/**
+ * @param {boolean} isWest whether the offset has a minus sign, also with zero hours
+ * @param {int} hours
+ * @param {int} minutes
+ * @returns {int}
+ */
+export function offsetInMinutes(isWest, hours, minutes) {
+  return hours * 60 + (isWest ? -minutes : minutes);
 }
 
 // COERCION
 
 export function asNumber(value) {
+  const numericValue = toFiniteNumber(value);
+  if (numericValue === undefined) throw new InvalidArgumentError(`Invalid unit value ${value}`);
+  return numericValue;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {number | undefined}
+ */
+export function toFiniteNumber(value) {
   const numericValue = Number(value);
   if (typeof value === "boolean" || value === "" || !Number.isFinite(numericValue))
-    throw new InvalidArgumentError(`Invalid unit value ${value}`);
+    return undefined;
   return numericValue;
 }
 
@@ -314,23 +412,31 @@ export function normalizeObject(obj, normalizer) {
  * @return {string}
  * @ignore
  */
+/**
+ * @param {int} offset
+ * @param {string} format
+ * @returns {string}
+ */
 export function formatOffset(offset, format) {
-  const hours = Math.trunc(Math.abs(offset / 60)),
+  const hours = Math.trunc(Math.abs(offset) / 60),
     minutes = Math.trunc(Math.abs(offset % 60)),
     sign = offset >= 0 ? "+" : "-";
 
-  switch (format) {
-    case "short":
-      return `${sign}${padStart(hours, 2)}:${padStart(minutes, 2)}`;
-    case "narrow":
-      return `${sign}${hours}${minutes > 0 ? `:${minutes}` : ""}`;
-    case "techie":
-      return `${sign}${padStart(hours, 2)}${padStart(minutes, 2)}`;
-    default:
-      throw new RangeError(`Value format ${format} is out of range for property format`);
-  }
+  if (format === "short") return `${sign}${padStart(hours, 2)}:${padStart(minutes, 2)}`;
+  if (format === "narrow") return `${sign}${hours}${minutes > 0 ? `:${minutes}` : ""}`;
+  if (format === "techie") return `${sign}${padStart(hours, 2)}${padStart(minutes, 2)}`;
+  throw new RangeError(`Value format ${format} is out of range for property format`);
 }
 
+/**
+ * @param {{hour: number, minute: number, second: number, millisecond: number}} obj
+ * @returns {{hour: number, minute: number, second: number, millisecond: number}}
+ */
 export function timeObject(obj) {
-  return pick(obj, ["hour", "minute", "second", "millisecond"]);
+  return {
+    hour: obj.hour,
+    minute: obj.minute,
+    second: obj.second,
+    millisecond: obj.millisecond,
+  };
 }

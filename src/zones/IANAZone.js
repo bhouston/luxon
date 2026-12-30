@@ -130,11 +130,11 @@ export default class IANAZone extends Zone {
   constructor(name) {
     super();
     const normalizedName = IANAZone.normalizeZone(name);
-    /** @private **/
+    /** @private @type {boolean} */
     this.valid = normalizedName != null;
     // For backwards compatibility we only normalize in casing, otherwise would also normalize something like
     // EST5EDT to America/New_York.
-    /** @private **/
+    /** @private @type {string} */
     this.zoneName =
       normalizedName && normalizedName.toLowerCase() === name.toLowerCase() ? normalizedName : name;
   }

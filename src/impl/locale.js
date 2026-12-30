@@ -124,6 +124,12 @@ function parseLocaleString(localeStr) {
   }
 }
 
+/**
+ * @param {string} localeStr
+ * @param {string | null} numberingSystem
+ * @param {string | null} outputCalendar
+ * @returns {string}
+ */
 function intlConfigString(localeStr, numberingSystem, outputCalendar) {
   if (outputCalendar || numberingSystem) {
     if (!localeStr.includes("-u-")) {
@@ -377,8 +383,11 @@ export default class Locale {
   constructor(locale, numbering, outputCalendar, weekSettings, specifiedLocale) {
     const [parsedLocale, parsedNumberingSystem, parsedOutputCalendar] = parseLocaleString(locale);
 
+    /** @type {string} */
     this.locale = parsedLocale;
+    /** @type {string | null} */
     this.numberingSystem = numbering || parsedNumberingSystem || null;
+    /** @type {string | null} */
     this.outputCalendar = outputCalendar || parsedOutputCalendar || null;
     this.weekSettings = weekSettings;
     this.intl = intlConfigString(this.locale, this.numberingSystem, this.outputCalendar);
@@ -555,6 +564,10 @@ export default class Locale {
     return this.getWeekSettings().weekend;
   }
 
+  /**
+   * @param {Locale} other
+   * @returns {boolean}
+   */
   equals(other) {
     return (
       this.locale === other.locale &&

@@ -14,6 +14,14 @@ function stringifyTokens(splits, tokenToString) {
   return s;
 }
 
+/**
+ * @param {int} hour
+ * @returns {int}
+ */
+function twelveHour(hour) {
+  return hour % 12 === 0 ? 12 : hour % 12;
+}
+
 const macroTokenToFormatOpts = {
   D: Formats.DATE_SHORT,
   DD: Formats.DATE_MED,
@@ -207,9 +215,9 @@ export default class Formatter {
             return this.num(dt.minute, 2);
           // hours
           case "h":
-            return this.num(dt.hour % 12 === 0 ? 12 : dt.hour % 12);
+            return this.num(twelveHour(dt.hour));
           case "hh":
-            return this.num(dt.hour % 12 === 0 ? 12 : dt.hour % 12, 2);
+            return this.num(twelveHour(dt.hour), 2);
           case "H":
             return this.num(dt.hour);
           case "HH":

@@ -11,8 +11,8 @@ import {
 import Invalid from "./invalid.js";
 import { ConflictingSpecificationError } from "../errors.js";
 
-const nonLeapLadder = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334],
-  leapLadder = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+const nonLeapLadder = Object.freeze([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]),
+  leapLadder = Object.freeze([0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]);
 
 function unitOutOfRange(unit, value) {
   return new Invalid(
@@ -21,8 +21,15 @@ function unitOutOfRange(unit, value) {
   );
 }
 
+/**
+ * @param {int} year
+ * @param {int} month
+ * @param {int} day
+ * @returns {int}
+ */
 export function dayOfWeek(year, month, day) {
-  const d = new Date(Date.UTC(year, month - 1, day));
+  const d = new Date(0);
+  d.setUTCFullYear(year < 100 && year >= 0 ? year + 1900 : year, month - 1, day);
 
   if (year < 100 && year >= 0) {
     d.setUTCFullYear(d.getUTCFullYear() - 1900);
@@ -33,8 +40,14 @@ export function dayOfWeek(year, month, day) {
   return js === 0 ? 7 : js;
 }
 
+/**
+ * @param {int} year
+ * @param {int} month
+ * @param {int} day
+ * @returns {int}
+ */
 function computeOrdinal(year, month, day) {
-  return day + (isLeapYear(year) ? leapLadder : nonLeapLadder)[month - 1];
+  return day + (isLeapYear(year) ? leapLadder[month - 1] : nonLeapLadder[month - 1]);
 }
 
 function uncomputeOrdinal(year, ordinal) {
@@ -44,8 +57,24 @@ function uncomputeOrdinal(year, ordinal) {
   return { month: month0 + 1, day };
 }
 
+/**
+ * @param {int} isoWeekday
+ * @param {int} startOfWeek
+ * @returns {int}
+ */
 export function isoWeekdayToLocal(isoWeekday, startOfWeek) {
   return ((isoWeekday - startOfWeek + 7) % 7) + 1;
+}
+
+/**
+ * The week of a day within its year. 0 is the last week of the year before.
+ * @param {int} ordinal
+ * @param {int} weekday
+ * @param {int} minDaysInFirstWeek
+ * @returns {int}
+ */
+function weekOfOrdinal(ordinal, weekday, minDaysInFirstWeek) {
+  return Math.floor((ordinal - weekday + 14 - minDaysInFirstWeek) / 7);
 }
 
 /**
@@ -57,7 +86,7 @@ export function gregorianToWeek(gregObj, minDaysInFirstWeek = 4, startOfWeek = 1
     ordinal = computeOrdinal(year, month, day),
     weekday = isoWeekdayToLocal(dayOfWeek(year, month, day), startOfWeek);
 
-  let weekNumber = Math.floor((ordinal - weekday + 14 - minDaysInFirstWeek) / 7),
+  let weekNumber = weekOfOrdinal(ordinal, weekday, minDaysInFirstWeek),
     weekYear;
 
   if (weekNumber < 1) {

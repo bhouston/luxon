@@ -128,6 +128,11 @@ function fixOffset(localTS, o, tz) {
 }
 
 // convert an epoch timestamp into a calendar object with the given offset
+/**
+ * @param {number} ts
+ * @param {number} offset
+ * @returns {{year: number, month: number, day: number, hour: number, minute: number, second: number, millisecond: number}}
+ */
 function tsToObj(ts, offset) {
   ts += offset * 60 * 1000;
 
@@ -217,11 +222,34 @@ function toTechFormat(dt, format, allowZ = true) {
     : null;
 }
 
+/**
+ * The year of an ISO 8601 date. Years outside 0 to 9999 have a sign and six digits.
+ * @param {int} year
+ * @returns {string}
+ */
+function isoYear(year) {
+  const longFormat = year > 9999 || year < 0;
+  return (longFormat && year >= 0 ? "+" : "") + padStart(year, longFormat ? 6 : 4);
+}
+
+/**
+ * The offset of an ISO 8601 time.
+ * @param {boolean} isWest whether the offset has a minus sign
+ * @param {int} minutes
+ * @param {boolean} extended
+ * @returns {string}
+ */
+function isoOffset(isWest, minutes, extended) {
+  return (
+    (isWest ? "-" : "+") +
+    padStart(Math.trunc(minutes / 60)) +
+    (extended ? ":" : "") +
+    padStart(minutes % 60)
+  );
+}
+
 function toISODate(o, extended, precision) {
-  const longFormat = o.c.year > 9999 || o.c.year < 0;
-  let c = "";
-  if (longFormat && o.c.year >= 0) c += "+";
-  c += padStart(o.c.year, longFormat ? 6 : 4);
+  let c = isoYear(o.c.year);
   if (precision === "year") return c;
   if (extended) {
     c += "-";
@@ -280,20 +308,8 @@ function toISOTime(
   if (includeOffset) {
     if (o.isOffsetFixed && o.offset === 0 && !extendedZone) {
       c += "Z";
-    } else if (o.o < 0) {
-      c += "-";
-      c += padStart(Math.trunc(-o.o / 60));
-      if (extended) {
-        c += ":";
-      }
-      c += padStart(Math.trunc(-o.o % 60));
     } else {
-      c += "+";
-      c += padStart(Math.trunc(o.o / 60));
-      if (extended) {
-        c += ":";
-      }
-      c += padStart(Math.trunc(o.o % 60));
+      c += isoOffset(o.o < 0, Math.trunc(Math.abs(o.o)), extended);
     }
   }
 
@@ -341,34 +357,45 @@ const orderedUnits = ["year", "month", "day", "hour", "minute", "second", "milli
   ],
   orderedOrdinalUnits = ["year", "ordinal", "hour", "minute", "second", "millisecond"];
 
+/** @type {Record<string, string>} */
+const unitNames = {
+  year: "year",
+  years: "year",
+  month: "month",
+  months: "month",
+  day: "day",
+  days: "day",
+  hour: "hour",
+  hours: "hour",
+  minute: "minute",
+  minutes: "minute",
+  quarter: "quarter",
+  quarters: "quarter",
+  second: "second",
+  seconds: "second",
+  millisecond: "millisecond",
+  milliseconds: "millisecond",
+  weekday: "weekday",
+  weekdays: "weekday",
+  weeknumber: "weekNumber",
+  weeksnumber: "weekNumber",
+  weeknumbers: "weekNumber",
+  weekyear: "weekYear",
+  weekyears: "weekYear",
+  ordinal: "ordinal",
+};
+
+/**
+ * @param {string} name in lower case
+ * @returns {string | undefined}
+ */
+function unitNamed(name) {
+  return unitNames[name];
+}
+
 // standardize case and plurality in units
 function normalizeUnit(unit) {
-  const normalized = {
-    year: "year",
-    years: "year",
-    month: "month",
-    months: "month",
-    day: "day",
-    days: "day",
-    hour: "hour",
-    hours: "hour",
-    minute: "minute",
-    minutes: "minute",
-    quarter: "quarter",
-    quarters: "quarter",
-    second: "second",
-    seconds: "second",
-    millisecond: "millisecond",
-    milliseconds: "millisecond",
-    weekday: "weekday",
-    weekdays: "weekday",
-    weeknumber: "weekNumber",
-    weeksnumber: "weekNumber",
-    weeknumbers: "weekNumber",
-    weekyear: "weekYear",
-    weekyears: "weekYear",
-    ordinal: "ordinal",
-  }[unit.toLowerCase()];
+  const normalized = unitNamed(unit.toLowerCase());
 
   if (!normalized) throw new InvalidUnitError(unit);
 
@@ -500,6 +527,14 @@ function diffRelative(start, end, opts) {
   return format(start > end ? -0 : 0, opts.units[opts.units.length - 1]);
 }
 
+/**
+ * @param {int} month
+ * @returns {int}
+ */
+function quarterOf(month) {
+  return Math.ceil(month / 3);
+}
+
 function lastOpts(argList) {
   let opts = {},
     args;
@@ -560,6 +595,7 @@ export default class DateTime {
       (!zone.isValid ? unsupportedZone(zone) : null);
     /**
      * @access private
+     * @type {number}
      */
     this.ts = isUndefined(config.ts) ? Settings.now() : config.ts;
 
@@ -584,6 +620,7 @@ export default class DateTime {
 
     /**
      * @access private
+     * @type {Zone}
      */
     this._zone = zone;
     /**
@@ -592,6 +629,7 @@ export default class DateTime {
     this.loc = config.loc || Locale.create();
     /**
      * @access private
+     * @type {Invalid | null}
      */
     this.invalid = invalid;
     /**
@@ -609,6 +647,7 @@ export default class DateTime {
 
     /**
      * @access private
+     * @type {boolean}
      */
     this._wasHole = config.wasHole || false;
 
@@ -1209,7 +1248,7 @@ export default class DateTime {
    * @type {number}
    */
   get quarter() {
-    return this.isValid ? Math.ceil(this.c.month / 3) : NaN;
+    return this.isValid ? quarterOf(this.c.month) : NaN;
   }
 
   /**
@@ -1786,7 +1825,7 @@ export default class DateTime {
     }
 
     if (normalizedUnit === "quarters") {
-      const q = Math.ceil(this.month / 3);
+      const q = quarterOf(this.month);
       o.month = (q - 1) * 3 + 1;
     }
 
@@ -2084,18 +2123,6 @@ export default class DateTime {
    */
   toString() {
     return this.isValid ? this.toISO() : INVALID;
-  }
-
-  /**
-   * Returns a string representation of this DateTime appropriate for the REPL.
-   * @return {string}
-   */
-  [Symbol.for("nodejs.util.inspect.custom")]() {
-    if (this.isValid) {
-      return `DateTime { ts: ${this.toISO()}, zone: ${this.zone.name}, locale: ${this.locale} }`;
-    } else {
-      return `DateTime { Invalid, reason: ${this.invalidReason} }`;
-    }
   }
 
   /**
@@ -2623,6 +2650,18 @@ export default class DateTime {
     return Formats.DATETIME_HUGE_WITH_SECONDS;
   }
 }
+
+/**
+ * Returns a string representation of this DateTime appropriate for the REPL.
+ * @return {string}
+ */
+DateTime.prototype[Symbol.for("nodejs.util.inspect.custom")] = function () {
+  if (this.isValid) {
+    return `DateTime { ts: ${this.toISO()}, zone: ${this.zone.name}, locale: ${this.locale} }`;
+  } else {
+    return `DateTime { Invalid, reason: ${this.invalidReason} }`;
+  }
+};
 
 /**
  * @private

@@ -48,9 +48,9 @@ export default class FixedOffsetZone extends Zone {
 
   constructor(offset) {
     super();
-    /** @private **/
+    /** @private @type {int} */
     this.fixed = offset;
-    /** @private **/
+    /** @private @type {boolean} */
     this.valid = Number.isInteger(offset);
   }
 
@@ -70,7 +70,9 @@ export default class FixedOffsetZone extends Zone {
    * @type {string}
    */
   get name() {
-    return this.fixed === 0 ? "UTC" : `UTC${formatOffset(this.fixed, "narrow")}`;
+    if (this.fixed === 0) return "UTC";
+    const offset = formatOffset(this.fixed, "narrow");
+    return `UTC${offset}`;
   }
 
   /**
@@ -83,7 +85,8 @@ export default class FixedOffsetZone extends Zone {
     if (this.fixed === 0) {
       return "Etc/UTC";
     } else {
-      return `Etc/GMT${formatOffset(-this.fixed, "narrow")}`;
+      const offset = formatOffset(-this.fixed, "narrow");
+      return `Etc/GMT${offset}`;
     }
   }
 
