@@ -7,46 +7,78 @@ import Zone from "../zone.js";
 export default class InvalidZone extends Zone {
   constructor(zoneName) {
     super();
-    /**  @private */
+    /** @private @type {string} */
     this.zoneName = zoneName;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   * @ensures result === "invalid"
+   */
   get type() {
     return "invalid";
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   * @ensures result === this.zoneName
+   */
   get name() {
     return this.zoneName;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   * @ensures result === false
+   */
   get isUniversal() {
     return false;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string | null}
+   * @ensures result === null
+   */
   offsetName() {
     return null;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   * @ensures result === ""
+   */
   formatOffset() {
     return "";
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {number}
+   * @ensures Number.isNaN(result)
+   */
   offset() {
     return NaN;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   * @ensures result === false
+   */
   equals() {
     return false;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   * @ensures result === false
+   */
   get isValid() {
     return false;
   }

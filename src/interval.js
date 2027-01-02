@@ -9,6 +9,47 @@ import { parseISOIntervalEnd } from "./impl/regexParser.js";
 
 const INVALID = "Invalid Interval";
 
+/**
+ * @param {number} start
+ * @param {number} end
+ * @param {number} time
+ * @returns {boolean}
+ * @ensures implies(start === end, !result)
+ * @ensures implies(start < end && time === start, result)
+ * @ensures implies(time === end, !result)
+ * @ensures implies(start < time && time < end, result)
+ * @ensures implies(time < start || time > end, !result)
+ */
+function isWithin(start, end, time) {
+  return start <= time && end > time;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ * @param {number} otherStart
+ * @param {number} otherEnd
+ * @returns {boolean}
+ * @requires start < end && otherStart < otherEnd
+ * @ensures result === (Math.max(start, otherStart) < Math.min(end, otherEnd))
+ */
+function shareTime(start, end, otherStart, otherEnd) {
+  return end > otherStart && start < otherEnd;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ * @param {number} otherStart
+ * @param {number} otherEnd
+ * @returns {boolean}
+ * @requires start <= end && otherStart <= otherEnd
+ * @ensures result === (Math.max(start, otherStart) === otherStart && Math.min(end, otherEnd) === otherEnd)
+ */
+function covers(start, end, otherStart, otherEnd) {
+  return start <= otherStart && end >= otherEnd;
+}
+
 // checks if the start is equal to or before the end
 function validateStartEnd(start, end) {
   if (!start || !start.isValid) {
@@ -52,6 +93,7 @@ export default class Interval {
     this.e = config.end;
     /**
      * @access private
+     * @type {Invalid | null}
      */
     this.invalid = config.invalid || null;
     /**
@@ -227,9 +269,10 @@ export default class Interval {
   /**
    * Returns whether this Interval's end is at least its start, meaning that the Interval isn't 'backwards'.
    * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
-    return this.invalidReason === null;
+    return this.invalid === null;
   }
 
   /**
@@ -326,7 +369,7 @@ export default class Interval {
    */
   contains(dateTime) {
     if (!this.isValid) return false;
-    return this.s <= dateTime && this.e > dateTime;
+    return isWithin(+this.s, +this.e, +dateTime);
   }
 
   /**
@@ -412,7 +455,7 @@ export default class Interval {
    * @return {boolean}
    */
   overlaps(other) {
-    return this.e > other.s && this.s < other.e;
+    return shareTime(+this.s, +this.e, +other.s, +other.e);
   }
 
   /**
@@ -442,7 +485,7 @@ export default class Interval {
    */
   engulfs(other) {
     if (!this.isValid) return false;
-    return this.s <= other.s && this.e >= other.e;
+    return covers(+this.s, +this.e, +other.s, +other.e);
   }
 
   /**
@@ -574,18 +617,6 @@ export default class Interval {
   }
 
   /**
-   * Returns a string representation of this Interval appropriate for the REPL.
-   * @return {string}
-   */
-  [Symbol.for("nodejs.util.inspect.custom")]() {
-    if (this.isValid) {
-      return `Interval { start: ${this.s.toISO()}, end: ${this.e.toISO()} }`;
-    } else {
-      return `Interval { Invalid, reason: ${this.invalidReason} }`;
-    }
-  }
-
-  /**
    * Returns a localized string representing this Interval. Accepts the same options as the
    * Intl.DateTimeFormat constructor and any presets defined by Luxon, such as
    * {@link DateTime.DATE_FULL} or {@link DateTime.TIME_SIMPLE}. The exact behavior of this method
@@ -692,3 +723,15 @@ export default class Interval {
     return Interval.fromDateTimes(mapFn(this.s), mapFn(this.e));
   }
 }
+
+/**
+ * Returns a string representation of this Interval appropriate for the REPL.
+ * @return {string}
+ */
+Interval.prototype[Symbol.for("nodejs.util.inspect.custom")] = function () {
+  if (this.isValid) {
+    return `Interval { start: ${this.s.toISO()}, end: ${this.e.toISO()} }`;
+  } else {
+    return `Interval { Invalid, reason: ${this.invalidReason} }`;
+  }
+};

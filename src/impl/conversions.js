@@ -11,8 +11,8 @@ import {
 import Invalid from "./invalid.js";
 import { ConflictingSpecificationError } from "../errors.js";
 
-const nonLeapLadder = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334],
-  leapLadder = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+const nonLeapLadder = Object.freeze([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]),
+  leapLadder = Object.freeze([0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]);
 
 function unitOutOfRange(unit, value) {
   return new Invalid(
@@ -21,8 +21,19 @@ function unitOutOfRange(unit, value) {
   );
 }
 
+/**
+ * @param {int} year
+ * @param {int} month
+ * @param {int} day
+ * @returns {int}
+ * @requires -200000 <= year && year <= 200000 && 1 <= month && month <= 12 && 1 <= day && day <= 31
+ * @ensures 1 <= result && result <= 7
+ * @ensures implies(year === 2024 && month === 2 && day === 29, result === 4)
+ * @ensures implies(year === 2023 && month === 1 && day === 1, result === 7)
+ */
 export function dayOfWeek(year, month, day) {
-  const d = new Date(Date.UTC(year, month - 1, day));
+  const d = new Date(0);
+  d.setUTCFullYear(year < 100 && year >= 0 ? year + 1900 : year, month - 1, day);
 
   if (year < 100 && year >= 0) {
     d.setUTCFullYear(d.getUTCFullYear() - 1900);
@@ -33,8 +44,19 @@ export function dayOfWeek(year, month, day) {
   return js === 0 ? 7 : js;
 }
 
+/**
+ * @param {int} year
+ * @param {int} month
+ * @param {int} day
+ * @returns {int}
+ * @requires 1 <= month && month <= 12 && 1 <= day && day <= 31
+ * @ensures implies(month === 1, result === day)
+ * @ensures implies(month === 2, result === 31 + day)
+ * @ensures implies(month === 12, result === (year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 335 : 334) + day)
+ * @ensures day <= result && result <= 366
+ */
 function computeOrdinal(year, month, day) {
-  return day + (isLeapYear(year) ? leapLadder : nonLeapLadder)[month - 1];
+  return day + (isLeapYear(year) ? leapLadder[month - 1] : nonLeapLadder[month - 1]);
 }
 
 function uncomputeOrdinal(year, ordinal) {
@@ -44,8 +66,35 @@ function uncomputeOrdinal(year, ordinal) {
   return { month: month0 + 1, day };
 }
 
+/**
+ * @param {int} isoWeekday
+ * @param {int} startOfWeek
+ * @returns {int}
+ * @requires 1 <= isoWeekday && isoWeekday <= 7 && 1 <= startOfWeek && startOfWeek <= 7
+ * @ensures 1 <= result && result <= 7
+ * @ensures implies(isoWeekday === startOfWeek, result === 1)
+ * @ensures implies(isoWeekday >= startOfWeek, result === isoWeekday - startOfWeek + 1)
+ * @ensures implies(isoWeekday < startOfWeek, result === isoWeekday - startOfWeek + 8)
+ */
 export function isoWeekdayToLocal(isoWeekday, startOfWeek) {
   return ((isoWeekday - startOfWeek + 7) % 7) + 1;
+}
+
+/**
+ * The week of a day within its year. 0 is the last week of the year before.
+ * @param {int} ordinal
+ * @param {int} weekday
+ * @param {int} minDaysInFirstWeek
+ * @returns {int}
+ * @requires 1 <= ordinal && ordinal <= 366 && 1 <= weekday && weekday <= 7
+ * @requires 1 <= minDaysInFirstWeek && minDaysInFirstWeek <= 7
+ * @ensures 0 <= result && result <= 54
+ * @ensures implies(ordinal === weekday, result === 1)
+ * @ensures implies(ordinal < weekday - 7 + minDaysInFirstWeek, result === 0)
+ * @ensures implies(ordinal >= 358 + weekday, result >= 52)
+ */
+function weekOfOrdinal(ordinal, weekday, minDaysInFirstWeek) {
+  return Math.floor((ordinal - weekday + 14 - minDaysInFirstWeek) / 7);
 }
 
 /**
@@ -57,7 +106,7 @@ export function gregorianToWeek(gregObj, minDaysInFirstWeek = 4, startOfWeek = 1
     ordinal = computeOrdinal(year, month, day),
     weekday = isoWeekdayToLocal(dayOfWeek(year, month, day), startOfWeek);
 
-  let weekNumber = Math.floor((ordinal - weekday + 14 - minDaysInFirstWeek) / 7),
+  let weekNumber = weekOfOrdinal(ordinal, weekday, minDaysInFirstWeek),
     weekYear;
 
   if (weekNumber < 1) {

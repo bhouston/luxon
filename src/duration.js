@@ -113,6 +113,39 @@ const orderedUnits = [
   "milliseconds",
 ];
 
+/** @type {Record<string, string>} */
+const unitNames = {
+  year: "years",
+  years: "years",
+  quarter: "quarters",
+  quarters: "quarters",
+  month: "months",
+  months: "months",
+  week: "weeks",
+  weeks: "weeks",
+  day: "days",
+  days: "days",
+  hour: "hours",
+  hours: "hours",
+  minute: "minutes",
+  minutes: "minutes",
+  second: "seconds",
+  seconds: "seconds",
+  millisecond: "milliseconds",
+  milliseconds: "milliseconds",
+};
+
+/**
+ * @param {string} name in lower case
+ * @returns {string | undefined}
+ * @requires name === name.toLowerCase() && name !== "constructor" && name !== "__proto__"
+ * @ensures result === undefined || result === "years" || result === "quarters" || result === "months" || result === "weeks" || result === "days" || result === "hours" || result === "minutes" || result === "seconds" || result === "milliseconds"
+ * @ensures implies(name === "years", result === "years")
+ */
+function unitNamed(name) {
+  return unitNames[name];
+}
+
 const reverseUnits = orderedUnits.slice(0).reverse();
 
 // This is a map of which units to convert
@@ -144,6 +177,20 @@ function durationToMillis(matrix, vals) {
     }
   }
   return sum;
+}
+
+/**
+ * How many larger units are needed to remove the sign of a unit, rounded away from zero.
+ * @param {int} unitValue
+ * @param {int} conv
+ * @returns {int}
+ * @requires 1 <= conv && conv <= 100000 && -1000000000 <= unitValue && unitValue <= 1000000000
+ * @ensures implies(unitValue > 0, result * conv >= unitValue && (result - 1) * conv < unitValue)
+ * @ensures implies(unitValue < 0, result * conv <= unitValue && (result + 1) * conv > unitValue)
+ * @ensures implies(unitValue === 0, result === 0)
+ */
+function unitsToBorrow(unitValue, conv) {
+  return Math.trunc((unitValue + (conv - 1) * Math.sign(unitValue)) / conv);
 }
 
 // Remove all properties with a value of 0 from an object
@@ -205,6 +252,7 @@ export default class Duration {
     this.conversionAccuracy = accurate ? "longterm" : "casual";
     /**
      * @access private
+     * @type {Invalid | null}
      */
     this.invalid = config.invalid || null;
     /**
@@ -363,26 +411,7 @@ export default class Duration {
    * @private
    */
   static normalizeUnit(unit) {
-    const normalized = {
-      year: "years",
-      years: "years",
-      quarter: "quarters",
-      quarters: "quarters",
-      month: "months",
-      months: "months",
-      week: "weeks",
-      weeks: "weeks",
-      day: "days",
-      days: "days",
-      hour: "hours",
-      hours: "hours",
-      minute: "minutes",
-      minutes: "minutes",
-      second: "seconds",
-      seconds: "seconds",
-      millisecond: "milliseconds",
-      milliseconds: "milliseconds",
-    }[unit ? unit.toLowerCase() : unit];
+    const normalized = unitNamed(unit ? unit.toLowerCase() : unit);
 
     if (!normalized) throw new InvalidUnitError(unit);
 
@@ -589,18 +618,6 @@ export default class Duration {
    */
   toString() {
     return this.toISO();
-  }
-
-  /**
-   * Returns a string representation of this Duration appropriate for the REPL.
-   * @return {string}
-   */
-  [Symbol.for("nodejs.util.inspect.custom")]() {
-    if (this.isValid) {
-      return `Duration { values: ${JSON.stringify(this.values)} }`;
-    } else {
-      return `Duration { Invalid, reason: ${this.invalidReason} }`;
-    }
   }
 
   /**
@@ -844,7 +861,7 @@ export default class Duration {
                 // => -122 / 60 => -3 hours to borrow so that we get 0 hours, 58 minutes
                 // Another example: -3 hours, 122 minutes
                 // => 122 / 60 => 3 hours to borrow so that we get 0 hours, -58 minutes
-                const toBorrow = Math.trunc((unitValue + (conv - 1) * unitSign) / conv);
+                const toBorrow = unitsToBorrow(unitValue, conv);
                 built[higherUnit] += toBorrow;
                 // this may leave a fractional part behind - it will be fixed below
                 built[unit] -= toBorrow * conv;
@@ -1021,6 +1038,8 @@ export default class Duration {
    * Returns whether the Duration is invalid. Invalid durations are returned by diff operations
    * on invalid DateTimes or Intervals.
    * @return {boolean}
+   * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
     return this.invalid === null;
@@ -1071,3 +1090,15 @@ export default class Duration {
     return true;
   }
 }
+
+/**
+ * Returns a string representation of this Duration appropriate for the REPL.
+ * @return {string}
+ */
+Duration.prototype[Symbol.for("nodejs.util.inspect.custom")] = function () {
+  if (this.isValid) {
+    return `Duration { values: ${JSON.stringify(this.values)} }`;
+  } else {
+    return `Duration { Invalid, reason: ${this.invalidReason} }`;
+  }
+};

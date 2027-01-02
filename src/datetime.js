@@ -50,6 +50,7 @@ import {
   InvalidDateTimeError,
 } from "./errors.js";
 import Invalid from "./impl/invalid.js";
+/** @import { default as Zone } from './zone.js' */
 
 const INVALID = "Invalid DateTime";
 const MAX_DATE = 8.64e15;
@@ -128,6 +129,18 @@ function fixOffset(localTS, o, tz) {
 }
 
 // convert an epoch timestamp into a calendar object with the given offset
+/**
+ * @param {number} ts
+ * @param {number} offset
+ * @returns {{year: number, month: number, day: number, hour: number, minute: number, second: number, millisecond: number}}
+ * @requires -8640000000000000 <= ts && ts <= 8640000000000000 && -1440 <= offset && offset <= 1440
+ * @ensures Number.isNaN(result.month) || (1 <= result.month && result.month <= 12)
+ * @ensures Number.isNaN(result.day) || (1 <= result.day && result.day <= 31)
+ * @ensures Number.isNaN(result.hour) || (0 <= result.hour && result.hour <= 23)
+ * @ensures Number.isNaN(result.minute) || (0 <= result.minute && result.minute <= 59)
+ * @ensures Number.isNaN(result.second) || (0 <= result.second && result.second <= 59)
+ * @ensures Number.isNaN(result.millisecond) || (0 <= result.millisecond && result.millisecond <= 999)
+ */
 function tsToObj(ts, offset) {
   ts += offset * 60 * 1000;
 
@@ -217,11 +230,42 @@ function toTechFormat(dt, format, allowZ = true) {
     : null;
 }
 
+/**
+ * The year of an ISO 8601 date. Years outside 0 to 9999 have a sign and six digits.
+ * @param {int} year
+ * @returns {string}
+ * @requires -271821 <= year && year <= 275760
+ * @ensures implies(0 <= year && year <= 9999, result.length >= 4 && !result.startsWith("+") && !result.startsWith("-"))
+ * @ensures implies(year > 9999, result.startsWith("+") && result.length >= 7)
+ * @ensures implies(year < 0, result.startsWith("-") && result.length >= 6)
+ */
+function isoYear(year) {
+  const longFormat = year > 9999 || year < 0;
+  return (longFormat && year >= 0 ? "+" : "") + padStart(year, longFormat ? 6 : 4);
+}
+
+/**
+ * The offset of an ISO 8601 time.
+ * @param {boolean} isWest whether the offset has a minus sign
+ * @param {int} minutes
+ * @param {boolean} extended
+ * @returns {string}
+ * @requires 0 <= minutes && minutes < 6000
+ * @ensures result.startsWith(isWest ? "-" : "+")
+ * @ensures result.length >= (extended ? 6 : 5)
+ * @ensures implies(extended, result.includes(":"))
+ */
+function isoOffset(isWest, minutes, extended) {
+  return (
+    (isWest ? "-" : "+") +
+    padStart(Math.trunc(minutes / 60)) +
+    (extended ? ":" : "") +
+    padStart(minutes % 60)
+  );
+}
+
 function toISODate(o, extended, precision) {
-  const longFormat = o.c.year > 9999 || o.c.year < 0;
-  let c = "";
-  if (longFormat && o.c.year >= 0) c += "+";
-  c += padStart(o.c.year, longFormat ? 6 : 4);
+  let c = isoYear(o.c.year);
   if (precision === "year") return c;
   if (extended) {
     c += "-";
@@ -280,20 +324,8 @@ function toISOTime(
   if (includeOffset) {
     if (o.isOffsetFixed && o.offset === 0 && !extendedZone) {
       c += "Z";
-    } else if (o.o < 0) {
-      c += "-";
-      c += padStart(Math.trunc(-o.o / 60));
-      if (extended) {
-        c += ":";
-      }
-      c += padStart(Math.trunc(-o.o % 60));
     } else {
-      c += "+";
-      c += padStart(Math.trunc(o.o / 60));
-      if (extended) {
-        c += ":";
-      }
-      c += padStart(Math.trunc(o.o % 60));
+      c += isoOffset(o.o < 0, Math.trunc(Math.abs(o.o)), extended);
     }
   }
 
@@ -341,34 +373,48 @@ const orderedUnits = ["year", "month", "day", "hour", "minute", "second", "milli
   ],
   orderedOrdinalUnits = ["year", "ordinal", "hour", "minute", "second", "millisecond"];
 
+/** @type {Record<string, string>} */
+const unitNames = {
+  year: "year",
+  years: "year",
+  month: "month",
+  months: "month",
+  day: "day",
+  days: "day",
+  hour: "hour",
+  hours: "hour",
+  minute: "minute",
+  minutes: "minute",
+  quarter: "quarter",
+  quarters: "quarter",
+  second: "second",
+  seconds: "second",
+  millisecond: "millisecond",
+  milliseconds: "millisecond",
+  weekday: "weekday",
+  weekdays: "weekday",
+  weeknumber: "weekNumber",
+  weeksnumber: "weekNumber",
+  weeknumbers: "weekNumber",
+  weekyear: "weekYear",
+  weekyears: "weekYear",
+  ordinal: "ordinal",
+};
+
+/**
+ * @param {string} name in lower case
+ * @returns {string | undefined}
+ * @requires name === name.toLowerCase() && name !== "constructor" && name !== "__proto__"
+ * @ensures result === undefined || result === "year" || result === "month" || result === "day" || result === "hour" || result === "minute" || result === "quarter" || result === "second" || result === "millisecond" || result === "weekday" || result === "weekNumber" || result === "weekYear" || result === "ordinal"
+ * @ensures implies(name === "year", result === "year")
+ */
+function unitNamed(name) {
+  return unitNames[name];
+}
+
 // standardize case and plurality in units
 function normalizeUnit(unit) {
-  const normalized = {
-    year: "year",
-    years: "year",
-    month: "month",
-    months: "month",
-    day: "day",
-    days: "day",
-    hour: "hour",
-    hours: "hour",
-    minute: "minute",
-    minutes: "minute",
-    quarter: "quarter",
-    quarters: "quarter",
-    second: "second",
-    seconds: "second",
-    millisecond: "millisecond",
-    milliseconds: "millisecond",
-    weekday: "weekday",
-    weekdays: "weekday",
-    weeknumber: "weekNumber",
-    weeksnumber: "weekNumber",
-    weeknumbers: "weekNumber",
-    weekyear: "weekYear",
-    weekyears: "weekYear",
-    ordinal: "ordinal",
-  }[unit.toLowerCase()];
+  const normalized = unitNamed(unit.toLowerCase());
 
   if (!normalized) throw new InvalidUnitError(unit);
 
@@ -500,6 +546,17 @@ function diffRelative(start, end, opts) {
   return format(start > end ? -0 : 0, opts.units[opts.units.length - 1]);
 }
 
+/**
+ * @param {int} month
+ * @returns {int}
+ * @requires 1 <= month && month <= 12
+ * @ensures 1 <= result && result <= 4
+ * @ensures 3 * result - 2 <= month && month <= 3 * result
+ */
+function quarterOf(month) {
+  return Math.ceil(month / 3);
+}
+
 function lastOpts(argList) {
   let opts = {},
     args;
@@ -560,6 +617,7 @@ export default class DateTime {
       (!zone.isValid ? unsupportedZone(zone) : null);
     /**
      * @access private
+     * @type {number}
      */
     this.ts = isUndefined(config.ts) ? Settings.now() : config.ts;
 
@@ -584,6 +642,7 @@ export default class DateTime {
 
     /**
      * @access private
+     * @type {Zone}
      */
     this._zone = zone;
     /**
@@ -592,6 +651,7 @@ export default class DateTime {
     this.loc = config.loc || Locale.create();
     /**
      * @access private
+     * @type {Invalid | null}
      */
     this.invalid = invalid;
     /**
@@ -609,6 +669,7 @@ export default class DateTime {
 
     /**
      * @access private
+     * @type {boolean}
      */
     this._wasHole = config.wasHole || false;
 
@@ -1117,6 +1178,7 @@ export default class DateTime {
    * * The DateTime was created from invalid calendar information, such as the 13th month or February 30
    * * The DateTime was created by an operation on another invalid date
    * @type {boolean}
+   * @ensures result === (this.invalid === null)
    */
   get isValid() {
     return this.invalid === null;
@@ -1168,6 +1230,7 @@ export default class DateTime {
   /**
    * Get the time zone associated with this DateTime.
    * @type {Zone}
+   * @ensures result === this._zone
    */
   get zone() {
     return this._zone;
@@ -1185,6 +1248,7 @@ export default class DateTime {
    * Whether this DateTime was created from a "hole time" that can exist during DST due to the
    * clocks moving forward.
    *
+   * @ensures result === this._wasHole
    * @example DateTime.local(2017, 3, 12, 2).wasHole; //=> true
    * @example DateTime.local(2017, 3, 12, 4).wasHole; //=> false
    *
@@ -1209,7 +1273,7 @@ export default class DateTime {
    * @type {number}
    */
   get quarter() {
-    return this.isValid ? Math.ceil(this.c.month / 3) : NaN;
+    return this.isValid ? quarterOf(this.c.month) : NaN;
   }
 
   /**
@@ -1786,7 +1850,7 @@ export default class DateTime {
     }
 
     if (normalizedUnit === "quarters") {
-      const q = Math.ceil(this.month / 3);
+      const q = quarterOf(this.month);
       o.month = (q - 1) * 3 + 1;
     }
 
@@ -2087,20 +2151,10 @@ export default class DateTime {
   }
 
   /**
-   * Returns a string representation of this DateTime appropriate for the REPL.
-   * @return {string}
-   */
-  [Symbol.for("nodejs.util.inspect.custom")]() {
-    if (this.isValid) {
-      return `DateTime { ts: ${this.toISO()}, zone: ${this.zone.name}, locale: ${this.locale} }`;
-    } else {
-      return `DateTime { Invalid, reason: ${this.invalidReason} }`;
-    }
-  }
-
-  /**
    * Returns the epoch milliseconds of this DateTime. Alias of {@link DateTime#toMillis}
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null, Object.is(result, this.ts))
    */
   valueOf() {
     return this.toMillis();
@@ -2109,6 +2163,8 @@ export default class DateTime {
   /**
    * Returns the epoch milliseconds of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null, Object.is(result, this.ts))
    */
   toMillis() {
     return this.isValid ? this.ts : NaN;
@@ -2117,6 +2173,8 @@ export default class DateTime {
   /**
    * Returns the epoch seconds (including milliseconds in the fractional part) of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null && Number.isFinite(this.ts), result === this.ts / 1000)
    */
   toSeconds() {
     return this.isValid ? this.ts / 1000 : NaN;
@@ -2125,6 +2183,8 @@ export default class DateTime {
   /**
    * Returns the epoch seconds (as a whole number) of this DateTime.
    * @return {number}
+   * @ensures implies(this.invalid !== null, Number.isNaN(result))
+   * @ensures implies(this.invalid === null && Number.isFinite(this.ts), Number.isInteger(result))
    */
   toUnixInteger() {
     return this.isValid ? Math.floor(this.ts / 1000) : NaN;
@@ -2623,6 +2683,18 @@ export default class DateTime {
     return Formats.DATETIME_HUGE_WITH_SECONDS;
   }
 }
+
+/**
+ * Returns a string representation of this DateTime appropriate for the REPL.
+ * @return {string}
+ */
+DateTime.prototype[Symbol.for("nodejs.util.inspect.custom")] = function () {
+  if (this.isValid) {
+    return `DateTime { ts: ${this.toISO()}, zone: ${this.zone.name}, locale: ${this.locale} }`;
+  } else {
+    return `DateTime { Invalid, reason: ${this.invalidReason} }`;
+  }
+};
 
 /**
  * @private

@@ -19,7 +19,11 @@ export default class SystemZone extends Zone {
     return singleton;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {string}
+   * @ensures result === "system"
+   */
   get type() {
     return "system";
   }
@@ -29,7 +33,11 @@ export default class SystemZone extends Zone {
     return new Intl.DateTimeFormat().resolvedOptions().timeZone;
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   * @ensures result === false
+   */
   get isUniversal() {
     return false;
   }
@@ -54,7 +62,11 @@ export default class SystemZone extends Zone {
     return otherZone.type === "system";
   }
 
-  /** @override **/
+  /**
+   * @override
+   * @returns {boolean}
+   * @ensures result === true
+   */
   get isValid() {
     return true;
   }

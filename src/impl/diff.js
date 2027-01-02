@@ -6,6 +6,18 @@ function dayDiff(earlier, later) {
   return Math.floor(Duration.fromMillis(ms).as("days"));
 }
 
+/**
+ * @param {int} days
+ * @returns {int}
+ * @requires -400000000 <= days && days <= 400000000
+ * @ensures Math.abs(result) * 7 <= Math.abs(days)
+ * @ensures Math.abs(days) - Math.abs(result) * 7 < 7
+ * @ensures implies(result !== 0, (result > 0) === (days > 0))
+ */
+function wholeWeeks(days) {
+  return Math.trunc(days / 7);
+}
+
 function highOrderDiffs(cursor, later, units) {
   const differs = [
     ["years", (a, b) => b.year - a.year],
@@ -14,8 +26,7 @@ function highOrderDiffs(cursor, later, units) {
     [
       "weeks",
       (a, b) => {
-        const days = dayDiff(a, b);
-        return (days - (days % 7)) / 7;
+        return wholeWeeks(dayDiff(a, b));
       },
     ],
     ["days", dayDiff],

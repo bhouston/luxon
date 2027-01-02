@@ -16,6 +16,8 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "vsc": "vsc",
+    "verify": "vsc",
     "build": "babel-node tasks/buildAll.js",
     "build-node": "babel-node tasks/buildNode.js",
     "build-global": "babel-node tasks/buildGlobal.js",
@@ -57,7 +59,8 @@
     "prettier": "latest",
     "rollup": "^2.52.7",
     "rollup-plugin-terser": "^7.0.2",
-    "uglify-js": "^3.13.10"
+    "uglify-js": "^3.13.10",
+    "verifyscript": "0.0.27"
   },
   "main": "build/node/luxon.js",
   "module": "build/es6/luxon.mjs",

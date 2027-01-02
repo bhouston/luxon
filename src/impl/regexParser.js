@@ -130,6 +130,23 @@ const isoTimeOnly = RegExp(`^T?${isoTimeBaseRegex.source}$`);
 const isoDuration =
   /^-?P(?:(?:(-?\d{1,20}(?:\.\d{1,20})?)Y)?(?:(-?\d{1,20}(?:\.\d{1,20})?)M)?(?:(-?\d{1,20}(?:\.\d{1,20})?)W)?(?:(-?\d{1,20}(?:\.\d{1,20})?)D)?(?:T(?:(-?\d{1,20}(?:\.\d{1,20})?)H)?(?:(-?\d{1,20}(?:\.\d{1,20})?)M)?(?:(-?\d{1,20})(?:[.,](-?\d{1,20}))?S)?)?)$/;
 
+/**
+ * @param {number | undefined} num
+ * @param {boolean} negate whether to change the sign
+ * @param {boolean} negateZero whether to change the sign of zero too
+ * @returns {number | undefined}
+ * @requires implies(negateZero, negate)
+ * @ensures (result === undefined) === (num === undefined)
+ * @ensures implies(!negate, Object.is(result, num))
+ * @ensures implies(num !== undefined && num > 0 && negate, result !== undefined && result < 0)
+ * @ensures implies(num !== undefined && num < 0 && negate, result !== undefined && result > 0)
+ * @ensures implies(Object.is(num, 0) && negateZero, Object.is(result, -0))
+ * @ensures implies(Object.is(num, 0) && !negateZero, Object.is(result, 0))
+ */
+function negateWhen(num, negate, negateZero) {
+  return num !== undefined && (negateZero || (num && negate)) ? -num : num;
+}
+
 function extractISODuration(match) {
   const [s, yearStr, monthStr, weekStr, dayStr, hourStr, minuteStr, secondStr, millisecondsStr] =
     match;
@@ -137,8 +154,7 @@ function extractISODuration(match) {
   const hasNegativePrefix = s[0] === "-";
   const negativeSeconds = secondStr && secondStr[0] === "-";
 
-  const maybeNegate = (num, force = false) =>
-    num !== undefined && (force || (num && hasNegativePrefix)) ? -num : num;
+  const maybeNegate = (num, force = false) => negateWhen(num, force || hasNegativePrefix, force);
 
   return [
     {
